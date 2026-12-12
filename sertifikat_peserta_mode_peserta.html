@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sertifikat Peserta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        body {
+            background-color: #1e293b;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .toolbar-cetak {
+            width: 100%;
+            background: #0f172a;
+            color: #fff;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .wrapper-scroll {
+            width: 100%;
+            overflow-x: auto;
+            padding: 24px 12px;
+            display: flex;
+            justify-content: center;
+        }
+        /* Kanvas Presisi Kertas A4 Landscape (297mm x 210mm) */
+        .kanvas-sertifikat {
+            position: relative;
+            width: 297mm;
+            height: 210mm;
+            min-width: 297mm;
+            min-height: 210mm;
+            background-color: #ffffff;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+            overflow: hidden;
+        }
+        .bg-template {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            z-index: 1;
+        }
+        .teks-nama-peserta {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            font-family: Arial, Helvetica, sans-serif;
+            font-weight: bold;
+            color: #1a1a1a;
+            white-space: nowrap;
+            text-align: center;
+            z-index: 2;
+        }
+        .qr-code-sertifikat {
+            position: absolute;
+            transform: translate(-50%, 0);
+            width: 24mm;
+            height: 24mm;
+            z-index: 2;
+        }
+
+        /* Pengaturan Khusus Saat Dicetak / Disimpan sebagai PDF */
+        @page {
+            size: A4 landscape;
+            margin: 0;
+        }
+        @media print {
+            body {
+                background: none;
+            }
+            .toolbar-cetak {
+                display: none !important;
+            }
+            .wrapper-scroll {
+                padding: 0;
+                overflow: visible;
+            }
+            .kanvas-sertifikat {
+                box-shadow: none;
+                margin: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Bar Navigasi Atas (Otomatis hilang saat di-Print / Save as PDF) -->
+    <div class="toolbar-cetak" id="toolbarCetak">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-award-fill text-warning fs-5"></i>
+            <span class="fw-bold small" id="judulHeaderToolbar">Verifikasi & Cetak Sertifikat Peserta</span>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-success fw-bold px-3 rounded-pill shadow-sm d-none" id="btnCetakPdf" onclick="window.print()">
+                <i class="bi bi-printer-fill me-1"></i> Cetak / Simpan PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Area Status Loading / Error -->
+    <div id="statusContainer" class="container my-5 text-center text-white">
+        <div class="spinner-border text-warning mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+        <h5 class="fw-normal">Memvalidasi data peserta dari server...</h5>
+    </div>
+
+    <!-- Kanvas Sertifikat A4 Landscape -->
+    <div class="wrapper-scroll d-none" id="areaSertifikat">
+        <div class="kanvas-sertifikat" id="kanvasA4">
+            <img id="imgTemplateSertifikat" class="bg-template" src="" alt="Template Sertifikat">
+            <div id="elNamaPeserta" class="teks-nama-peserta"></div>
+            <div id="elQrCode" class="qr-code-sertifikat" style="background: #ffffff; padding: 1.5mm;"></div>
+        </div>
+    </div>
+
+ <script type="module" src="https://idi-batam.com/idicabang//sertifikat_peserta_mode_peserta.js"></script>   
+</body>
+</html>

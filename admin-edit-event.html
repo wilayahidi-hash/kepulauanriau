@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Edit & Tambah Sesi Event Medis (Bootstrap 5)</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .box-component {
+            background-color: #f1f5f9;
+            border-left: 6px solid #0284c7;
+        }
+        .box-discount {
+            background-color: #fffbeb;
+            border-left: 6px solid #d97706;
+        }
+		/* =========================================================================
+   RESPONSIVE PRESISI: FORM TAMBAH & EDIT EVENT (MOBILE & TABLET < 768px)
+   ========================================================================= */
+@media (max-width: 767.98px) {
+    /* 1. Rapatkan padding kotak sesi & diskon di layar HP */
+    .box-component,
+    .box-discount {
+        padding: 1rem !important;
+        border-radius: 12px !important;
+    }
+
+    /* 2. Ubah Tabel Matriks 3 Harga Sesi menjadi Kartu Profesi Vertikal */
+    .box-component .table-responsive {
+        overflow: visible !important;
+        border: none !important;
+    }
+    .box-component table,
+    .box-component tbody,
+    .box-component tr,
+    .box-component td {
+        display: block;
+        width: 100%;
+    }
+    .box-component thead {
+        display: none;
+    }
+    .box-component tbody tr {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+    }
+    .box-component tbody tr:last-child {
+        margin-bottom: 0;
+    }
+    /* Judul Profesi Medis di bagian atas kartu */
+    .box-component tbody td:first-child {
+        text-align: left !important;
+        font-weight: 700 !important;
+        color: #0f172a;
+        background-color: #e2e8f0;
+        padding: 6px 10px;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        border: none !important;
+    }
+    /* Baris Input Harga: Label di kiri, Input angka di kanan */
+    .box-component tbody td:nth-child(2),
+    .box-component tbody td:nth-child(3),
+    .box-component tbody td:nth-child(4) {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 5px 2px;
+        border: none !important;
+        text-align: right !important;
+    }
+    .box-component tbody td:nth-child(2)::before {
+        content: "1. Early Bird (Rp)";
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #b45309;
+    }
+    .box-component tbody td:nth-child(3)::before {
+        content: "2. Normal (Rp)";
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #15803d;
+    }
+    .box-component tbody td:nth-child(4)::before {
+        content: "3. Onsite (Rp)";
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #b91c1c;
+    }
+    .box-component tbody td input[type="number"] {
+        max-width: 145px !important;
+        margin: 0 !important;
+        text-align: right;
+        font-weight: 600;
+    }
+
+    /* 3. Rapikan Baris Narahubung (Kontak Person) di layar HP */
+    .baris-kontak-admin {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px;
+        margin-bottom: 10px !important;
+    }
+}
+
+    </style>
+	<script>
+    if (sessionStorage.getItem("admin_is_logged") !== "true") {
+        window.location.replace("admin-dashboard.html");
+    }
+</script>
+</head>
+<body class="py-4">
+
+<div class="container-fluid px-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-4">
+    <div>
+        <h4 class="fw-bold text-dark mb-1">Konfigurasi Master Event Medis</h4>
+        <p class="text-muted small mb-0">Atur jadwal sesi simposium, workshop, harga profesi, dan skema diskon.</p>
+    </div>
+    <a href="admin-dashboard.html" class="btn btn-sm btn-outline-secondary fw-semibold rounded-pill px-3">
+        <i class="bi bi-arrow-left me-1"></i> Kembali ke Dashboard
+    </a>
+</div>
+
+    <!-- NOTIFIKASI LOADING AWAL -->
+    <div id="loading-overlay" class="alert alert-info text-center shadow-sm border-0 py-4 mb-4">
+        <div class="spinner-border spinner-border-sm text-info me-2" role="status"></div>
+        Sedang menarik data detail event dan susunan sesi dari server...
+    </div>
+
+    <!-- FORM EDIT UTAMA (Disembunyikan sampai data selesai dimuat oleh JS) -->
+    <form id="form-edit-event" action="proses-update-event.php" method="POST" class="d-none">
+        <!-- Input Hidden untuk menampung ID Event asli -->
+        <input type="hidden" name="event_id" id="input-event-id">
+
+        <!-- CARD 1: INFORMASI UTAMA EVENT -->
+        <div class="card shadow-sm border-0 rounded-3 mb-4">
+            <div class="card-body p-4">
+                <h3 class="card-title h5 mb-4 fw-bold text-dark">
+                    <i class="bi bi-calendar-event-fill text-primary me-2"></i>1. Informasi Utama Event Medis
+                </h3>
+				<div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold">Nama Event Kedokteran:</label>
+                    <input type="text" class="form-control" name="nama_event" id="input-nama-event" required>
+                </div>
+				<div class="col-md-6">
+                    <label class="form-label fw-semibold">Lokasi Event:</label>
+                    <input type="text" class="form-control" name="lokasi_event" id="input-lokasi-event" required>
+                </div>
+				</div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Tanggal Mulai Event (Hari H):</label>
+                        <input type="datetime-local" class="form-control" name="tgl_mulai" id="input-tgl-mulai" required>
+                    </div>
+					<div class="col-md-4">
+                        <label class="form-label fw-semibold">Tanggal Selesai Event:</label>
+                        <input type="datetime-local" class="form-control" name="tgl_selesai" id="input-tgl-selesai" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Batas Waktu (Deadline) Early Bird:</label>
+                        <input type="datetime-local" class="form-control" name="early_bird_deadline" id="input-early-deadline" required>
+                    </div>
+                </div>
+				
+
+                    <!-- BARU: 3 KOLOM INPUT KODE ID GAMBAR GOOGLE DRIVE -->
+                    <div class="col-12 mt-3 mb-4">
+                        <div class="p-3 bg-light rounded-3 border">
+                            <h4 class="h6 fw-bold text-dark mb-3"><i class="bi bi-images text-success me-1"></i> Lampiran Gambar Galeri Brosur (ID Google Drive)</h4>
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label small style-size" style="font-size:0.82em;">ID Gambar Utama (Cover):</label>
+                                    <input type="text" class="form-control form-control-sm" name="image1" id="input-image1" placeholder="Masukkan ID file Drive" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small style-size" style="font-size:0.82em;">ID Gambar 2 Logo</label>
+                                    <input type="text" class="form-control form-control-sm" name="image2" id="input-image2" placeholder="ID Gambar 2">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small style-size" style="font-size:0.82em;">ID Gambar 3 Main</label>
+                                    <input type="text" class="form-control form-control-sm" name="image3" id="input-image3" placeholder="ID Gambar 3">
+                                </div>
+								<div class="col-md-3">
+                                    <label class="form-label small style-size" style="font-size:0.82em;">ID Gambar 4 Nametag Peserta</label>
+                                    <input type="text" class="form-control form-control-sm" name="image4" id="input-image4" placeholder="ID Gambar 4">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small style-size" style="font-size:0.82em;">ID Gambar 5 Nametag Panitia</label>
+                                    <input type="text" class="form-control form-control-sm" name="image5" id="input-image5" placeholder="ID Gambar 5">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small style-size" style="font-size:0.82em;">ID Gambar 6 Nametag Moderator</label>
+                                    <input type="text" class="form-control form-control-sm" name="image6" id="input-image6" placeholder="ID Gambar 6">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small style-size" style="font-size:0.82em;">ID Gambar 7 Nametag Narasumber</label>
+                                    <input type="text" class="form-control form-control-sm" name="image7" id="input-image7" placeholder="ID Gambar 7">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small style-size" style="font-size:0.82em;">ID Gambar 8 Nametag Utusan</label>
+                                    <input type="text" class="form-control form-control-sm" name="image8" id="input-image8" placeholder="ID Gambar 8">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+				<div class="card border-0 bg-light rounded-3 p-3 mb-4 border-start border-success border-4">
+    <h6 class="fw-bold text-success mb-2">
+        <i class="bi bi-bank2 me-1"></i> Rekening Pembayaran Event
+    </h6>
+    <input type="hidden" name="rekening" id="input-rekening-gabungan">
+    <div class="row g-2">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Nomor Rekening</label>
+            <input type="text" class="form-control form-control-sm font-monospace" id="rek-nomor-input" 
+                   placeholder="Contoh: 1090012345678" oninput="kompilasiRekeningEvent()">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Nama Bank</label>
+            <input type="text" class="form-control form-control-sm text-uppercase" id="rek-bank-input" 
+                   placeholder="Contoh: MANDIRI / BCA / BSI" oninput="kompilasiRekeningEvent()">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Atas Nama</label>
+            <input type="text" class="form-control form-control-sm" id="rek-atasnama-input" 
+                   placeholder="Contoh: IDI Cabang Kota Batam" oninput="kompilasiRekeningEvent()">
+        </div>
+    </div>
+    <small class="text-muted d-block mt-1 font-monospace" style="font-size: 0.72rem;">
+        Format tersimpan: <strong id="preview-format-rekening" class="text-dark">-</strong>
+    </small>
+</div>
+					<div class="mb-4">
+    <label for="headline" class="form-label fw-bold text-secondary">
+        <i class="bi bi-megaphone-fill me-1"></i> Tagline Headline Promosi Event:
+    </label>
+    <textarea class="form-control border-secondary-subtle" id="input-headline" name="headline" rows="2" placeholder="Contoh: The Future of Green Energy & Sustainability..."></textarea>
+    <div class="form-text">Maksimal 255 karakter. Tampil mencolok tepat di bawah nama event pada banner utama.</div>
+</div>
+<div class="mb-4">
+    <label for="kata_pengantar" class="form-label fw-bold text-secondary">
+        <i class="bi bi-file-earmark-text-fill me-1"></i> Kata Pengantar Resmi Event:
+    </label>
+    <textarea class="form-control border-secondary-subtle" id="input-kata_pengantar" name="kata_pengantar" rows="5" placeholder="Tulis kalimat sambutan resmi, latar belakang, atau pengantar acara secara mendalam..."></textarea>
+    <div class="form-text">Mendukung deskripsi paragraf panjang. Tampil sebagai teks pembuka di halaman pendaftaran.</div>
+</div>
+<div class="mb-4">
+    <label for="panitia_acara" class="form-label fw-bold text-secondary">
+        <i class="bi bi-building-fill me-1"></i> Panitia Acara / Organisasi Penyelenggara:
+    </label>
+    <input type="text" class="form-control border-secondary-subtle form-control-lg" id="input-panitia_acara" name="panitia_acara" placeholder="Contoh: PERDAMI CABANG JAKARTA">
+    <div class="form-text">Nama organisasi akan tampil besar di dalam badge paling atas bersanding dengan Logo Organisasi.</div>
+</div>
+					<div class="col-12 mt-3 mb-4">
+                        <label class="form-label small fw-semibold">Keterangan / Rundown / Detail Pengumuman Event:</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-file-earmark-text-fill text-secondary"></i></span>
+                            <textarea class="form-control" name="keterangan" id="input-keterangan" rows="4" placeholder="Detail informasi rundown penting..." style="resize: vertical;"></textarea>
+                        </div>
+                    </div>
+<div class="mb-4 border p-3 rounded bg-light-subtle">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <label class="form-label fw-bold text-secondary m-0">
+            <i class="bi bi-people-fill me-1"></i> Layanan Kontak Person Panitia (Narahubung):
+        </label>
+        <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm" onclick="tambahBarisKontakAdmin()">
+            <i class="bi bi-plus-circle me-1"></i> Tambah Narahubung
+        </button>
+    </div>					
+<div id="wrapper-kontak-person-admin" class="d-flex flex-column gap-2 mb-2">
+</div>
+
+    <textarea id="kontak_person" name="kontak_person" class="d-none"></textarea>
+    <div class="form-text text-muted mt-2">Nomor WhatsApp wajib diawali kode negara tanpa tanda plus (+), contoh: 62812345678.</div>
+</div>
+            </div>
+        </div>
+
+        <!-- CARD 2: SUSUNAN KOMPONEN SESI -->
+        <div class="card shadow-sm border-0 rounded-3 mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h3 class="card-title h5 mb-0 fw-bold text-dark">
+                        <i class="bi bi-layers-half text-success me-2"></i>2. Susunan Sesi, Simposium & Workshop
+                    </h3>
+                    <button type="button" class="btn btn-success fw-semibold d-inline-flex align-items-center gap-1" onclick="tambahSesiBaru()">
+                        <i class="bi bi-plus-circle-fill"></i> Sisipkan Sesi Baru
+                    </button>
+                </div>
+                <p class="text-muted small mb-4">
+                    *Anda bisa mengubah data sesi lama atau menambah sesi baru yang akan otomatis ditambahkan ke dalam database event ini.
+                </p>
+                
+                <div id="container-sesi">
+                    <!-- Data Sesi Lama & Baru akan masuk di sini secara dinamis -->
+                </div>
+            </div>
+        </div>
+         
+		 <div class="card shadow-sm border-0 rounded-3 mb-4">
+    <div class="card-body p-4">
+        <h3 class="card-title h5 mb-2 fw-bold text-dark">
+            <i class="bi bi-tags-fill text-warning me-2"></i>3. Aturan Diskon Otomatis (Paket Bundling)
+        </h3>
+        <p class="text-muted small mb-4">
+            *Sistem akan memotong harga secara otomatis jika peserta mengambil jumlah komponen sesi yang memenuhi syarat minimal.
+        </p>
+
+        <!-- Wadah Tunggal Permanen untuk Form Diskon (Tanpa Tombol Tambah/Hapus) -->
+        <div id="container-diskon">
+            <!-- Form akan disuntikkan secara otomatis oleh JavaScript di sini -->
+        </div>
+    </div>
+</div>
+        <div class="d-grid d-sm-flex justify-content-sm-end gap-2 mt-4">
+    <button type="submit" class="btn btn-primary fw-bold px-4 py-2 rounded-pill shadow-sm">
+        <i class="bi bi-cloud-check-fill me-1"></i> Simpan Konfigurasi Event
+    </button>
+</div>
+
+    </form>
+</div>
+
+<!-- Memanggil Bootstrap 5 JS Bundle via CDN -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- Memanggil file logika JavaScript luar -->
+<script src="https://idi-batam.com/idicabang/admin-edit-api.js"></script>
+<script src="https://idi-batam.com/idicabang/admin-edit-render.js"></script>
+</body>
+</html>
