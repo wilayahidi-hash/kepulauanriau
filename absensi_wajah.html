@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Kamera Wajah (Face AI)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        .scanner-frame {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+            border-radius: 24px;
+            overflow: hidden;
+            border: 4px solid #334155;
+            background: #020617;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+            transition: border-color 0.25s ease;
+        }
+        .scanner-frame.matched {
+            border-color: #10b981;
+            box-shadow: 0 0 35px rgba(16, 185, 129, 0.45);
+        }
+        #videoAbsenWajah {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+        .face-guide-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 62%;
+            height: 74%;
+            border: 3px dashed rgba(250, 204, 21, 0.75);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .scanner-frame.matched .face-guide-ring {
+            border-color: #10b981;
+            border-style: solid;
+        }
+    </style>
+</head>
+<body class="py-4 px-2 px-md-4">
+
+    <div class="container" style="max-width: 1120px;">
+        <!-- Header Bar -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom border-secondary border-opacity-25">
+            <div>
+                <span class="badge bg-success text-white fw-bold mb-1">
+                    <i class="bi bi-person-bounding-box me-1"></i> GOOGLE FACE AI CHECK-IN
+                </span>
+                <h4 class="fw-bold mb-0" id="absenNamaEvent">Memuat Informasi Event...</h4>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-dark border border-secondary px-3 py-2 font-monospace" id="badgeJumlahBiometrik">
+                    0 Wajah Terdaftar
+                </span>
+                <a id="btnKembaliAdminEvt" href="admin_event.html" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Panel Admin
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- KOLOM KIRI: KAMERA PEMINDAI WAJAH REAL-TIME -->
+            <div class="col-lg-6">
+                <div class="card bg-dark border border-secondary border-opacity-25 rounded-4 p-4 text-center shadow">
+                    <div class="mb-2">
+                        <span class="badge bg-warning text-dark px-3 py-1 rounded-pill fw-bold" id="statusAiScanner">
+                            <span class="spinner-border spinner-border-sm me-1"></span> Menyiapkan Kamera & Sensor AI...
+                        </span>
+                    </div>
+                    <div id="wadahProgressJeda" class="mb-3 p-2.5 rounded-3 bg-black bg-opacity-50 border border-warning border-opacity-50 text-start d-none">
+                        <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.75rem;">
+                            <span class="text-warning fw-semibold">
+                                <i class="bi bi-hourglass-split me-1"></i>Jeda siap peserta berikutnya...
+                            </span>
+                            <span class="text-white font-monospace fw-bold" id="teksDetikJeda">4.0 dtk</span>
+                        </div>
+                        <div class="progress bg-secondary bg-opacity-25" style="height: 8px; border-radius: 999px;">
+                            <div id="barProgressJeda" class="progress-bar progress-bar-striped progress-bar-animated bg-warning" 
+                                 role="progressbar" style="width: 100%; transition: width 0.08s linear;"></div>
+                        </div>
+                    </div>
+                    <div class="scanner-frame mb-3" id="scannerFrameBox">
+                        <video id="videoAbsenWajah" autoplay muted playsinline></video>
+                        <div class="face-guide-ring"></div>
+                    </div>
+                    <div class="mt-3 d-flex justify-content-center flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-danger fw-bold rounded-pill px-3" id="btnToggleKameraAbsen" onclick="toggleKameraAbsenWajah()">
+                            <i class="bi bi-camera-video-off-fill me-1"></i> Hentikan Kamera
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info rounded-pill px-3" onclick="muatDatabaseWajah()">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Sinkronkan Wajah Baru
+                        </button>
+                    </div>
+                                        
+
+                </div>
+            </div>
+
+            <!-- KOLOM KANAN: LOG KEHADIRAN REAL-TIME -->
+                        <!-- KOLOM KANAN: QR CODE SCANNER & LOG KEHADIRAN REAL-TIME -->
+            <div class="col-lg-6">
+                <!-- 1. Kotak QR Code Scanner (Tepat di atas Riwayat Kehadiran Terbaru) -->
+                 <!-- 1. Kartu Hasil Identifikasi Wajah -->
+<div id="kartuHasilScanWajah" class="card bg-dark border border-secondary border-opacity-25 rounded-4 p-3 p-md-4 mb-3 text-start shadow">
+    <div class="d-flex align-items-center gap-3">
+        <img id="scanFotoPeserta" src="https://lh3.googleusercontent.com/d/1CnS9EdDMgo8mXd1yxTcxT1n_0rlgBwDx" 
+             alt="Foto" class="rounded-circle border border-2 border-success flex-shrink-0" 
+             style="width: 58px; height: 58px; object-fit: cover;">
+        <div class="flex-grow-1 overflow-hidden">
+            <span class="badge bg-secondary mb-1" id="scanStatusKehadiran">Menunggu Wajah di Kamera</span>
+            <h5 class="fw-bold text-white text-truncate mb-0" id="scanNamaPeserta">-</h5>
+            <small class="text-white-50 font-monospace d-block text-truncate" id="scanInfoDetail">Arahkan wajah lurus ke dalam lingkaran</small>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Kotak Scan QR Code Nametag / Invoice -->
+<div class="card bg-dark border border-secondary border-opacity-25 rounded-4 p-3 p-md-4 mb-4 text-start shadow">
+    <label for="inputManualQrScanner" class="form-label fw-bold small text-warning text-uppercase mb-2">
+        <i class="bi bi-qr-code-scan me-1"></i> Scan QR Code Nametag / Invoice
+    </label>
+    <div class="input-group input-group-sm">
+        <span class="input-group-text bg-black text-warning border-secondary">
+            <i class="bi bi-upc-scan"></i>
+        </span>
+        <input type="text" class="form-control bg-black text-white border-secondary font-monospace" 
+               id="inputManualQrScanner" placeholder="Siap menerima tembakan QR Scanner atau ketik No. Invoice..." 
+               autocomplete="off" autofocus>
+        <button type="button" class="btn btn-warning fw-bold px-3" onclick="prosesScanQrCodePeserta(document.getElementById('inputManualQrScanner').value)">
+            Cek
+        </button>
+    </div>
+    <small class="text-white-50 d-block mt-1" id="statusQrScannerText" style="font-size: 0.72rem;">
+        Alat QR Scanner USB/Bluetooth otomatis terbaca di halaman ini.
+    </small>
+</div>
+
+
+                <!-- 2. Riwayat Kehadiran Terbaru -->
+                <div class="card bg-dark border border-secondary border-opacity-25 rounded-4 p-4 shadow">
+                    <div class="d-flex justify-content-between align-items-center border-bottom border-secondary border-opacity-25 pb-3 mb-3">
+                        <h6 class="fw-bold text-white mb-0">
+                            <i class="bi bi-clipboard2-check-fill text-success me-2"></i>Riwayat Kehadiran Terbaru
+                        </h6>
+                        <span class="badge bg-success-subtle text-success font-monospace" id="totalHadirCounter">0 Hadir</span>
+                    </div>
+
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-dark table-hover table-sm align-middle small mb-0">
+                            <thead>
+                                <tr class="text-white-50">
+                                    <th>Waktu</th>
+                                    <th>Nama Peserta</th>
+                                    <th>Sesi</th>
+                                    <th class="text-end">Akurasi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyLogAbsensiWajah">
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 text-white-50">Belum ada peserta yang melakukan absensi wajah.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+    <div class="modal fade" id="modalPopupHasilQrWajah" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content bg-dark text-white border border-success border-3 rounded-4 shadow-lg">
+                <div class="modal-header bg-success text-white border-0">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-qr-code-scan me-2"></i>Verifikasi QR Code Peserta
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <!-- Foto Wajah Peserta dari Database -->
+                    <div class="mb-3 position-relative d-inline-block">
+                        <img id="qrPopupFotoWajah" src="https://ui-avatars.com" 
+                             alt="Foto Wajah Peserta" class="rounded-4 border border-3 border-warning shadow" 
+                             style="width: 170px; height: 170px; object-fit: cover;">
+                    </div>
+
+                    <div class="mb-2">
+                        <span class="badge bg-success px-3 py-1 rounded-pill fs-6" id="qrPopupStatusHadir">HADIR TERCATAT</span>
+                    </div>
+
+                    <h4 class="fw-bold text-white mb-1" id="qrPopupNamaPeserta">-</h4>
+                    <p class="text-warning font-monospace fw-bold mb-1" id="qrPopupNoInvoice">-</p>
+                    <p class="text-white-50 small mb-3" id="qrPopupProfesiSesi">-</p>
+
+                    <!-- Progress Bar Jeda Sebelum Scan QR Berikutnya -->
+                    <div class="p-2.5 rounded-3 bg-black bg-opacity-50 border border-secondary border-opacity-25 text-start">
+                        <div class="d-flex justify-content-between align-items-center mb-1" style="font-size: 0.75rem;">
+                            <span class="text-info fw-semibold"><i class="bi bi-hourglass-split me-1"></i>Jeda alat scanner QR...</span>
+                            <span class="text-white-50 font-monospace" id="qrPopupDetikJeda">4.0 dtk</span>
+                        </div>
+                        <div class="progress bg-secondary bg-opacity-25" style="height: 6px; border-radius: 999px;">
+                            <div id="qrPopupProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" 
+                                 role="progressbar" style="width: 100%; transition: width 0.08s linear;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="https://idi-batam.com/idicabang/absensi_wajah.js"></script>
+</body>
+</html>
