@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kepulauanriau.wilayahidi.workers.dev/sitemap.xml
