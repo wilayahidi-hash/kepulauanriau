@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konfirmasi Pembayaran Event Medis</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f1f5f9;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #1e293b;
+        }
+        .main-card {
+            max-width: 720px;
+            margin: 0 auto;
+            border-radius: 18px;
+            overflow: hidden;
+            background: #ffffff;
+        }
+        .header-banner {
+            background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%);
+            color: #ffffff;
+        }
+        .upload-dropzone {
+            border: 2px dashed #94a3b8;
+            border-radius: 14px;
+            background-color: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .upload-dropzone:hover {
+            border-color: #059669;
+            background-color: #ecfdf5;
+        }
+    </style>
+</head>
+<body class="py-4 py-md-5 px-2 px-sm-3">
+
+    <div class="main-card shadow-lg border-0">
+        <!-- Header Banner -->
+        <div class="header-banner p-4">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+                <div>
+                    <span class="badge bg-warning text-dark fw-bold mb-1" id="konf-panitia">PANITIA EVENT</span>
+                    <h4 class="fw-bold mb-0 lh-sm" id="konf-event-title">Konfirmasi Pembayaran Event</h4>
+                </div>
+                <a id="btnKembaliEvent" href="index.html" class="btn btn-sm btn-outline-light rounded-pill px-3 flex-shrink-0">
+                    <i class="bi bi-arrow-left me-1"></i> Event
+                </a>
+            </div>
+        </div>
+
+        <div class="p-4 p-md-5">
+            <!-- LANGKAH 1: PENCARIAN NOMOR INVOICE -->
+            <div class="mb-4">
+                <label for="inputKonfNoInvoice" class="form-label fw-bold small text-secondary text-uppercase">
+                    1. Masukkan Nomor Invoice Pembayaran *
+                </label>
+                <div class="input-group">
+                    <input type="text" class="form-control font-monospace fw-bold text-uppercase" id="inputKonfNoInvoice" 
+                           placeholder="Contoh: INV/EVT12/20261209/A1B2"
+                           onkeydown="if(event.key==='Enter'){ event.preventDefault(); cekTagihanUntukKonfirmasi(); }">
+                    <button type="button" class="btn btn-dark fw-bold px-4" id="btnCekInvoiceKonf" onclick="cekTagihanUntukKonfirmasi()">
+                        <i class="bi bi-search me-1"></i> Cek Tagihan
+                    </button>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <small id="statusCekInvoiceKonf" class="text-muted">Ketik nomor invoice lalu klik Cek Tagihan.</small>
+                    <small>
+                        <a href="javascript:void(0)" class="text-decoration-none text-primary fw-semibold" onclick="bukaPopupLupaInvoice()">
+                            <i class="bi bi-question-circle me-1"></i>Lupa Invoice Pembayaran?
+                        </a>
+                    </small>
+                </div>
+            </div>
+            <!-- LANGKAH 2: RINCIAN TAGIHAN & FORM UPLOAD BUKTI TRANSFER (TERSEMBUNYI SAMPAI INVOICE VALID) -->
+            <div id="areaFormUploadKonf" class="d-none border-top pt-4">
+                <!-- Ringkasan Peserta & Status -->
+                <div class="p-3 bg-light rounded-4 border mb-4">
+                    <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-2">
+                        <span class="small fw-bold text-secondary">RINCIAN TAGIHAN PESERTA</span>
+                        <span class="badge bg-warning text-dark rounded-pill px-3" id="badgeStatusBayarKonf">Menunggu Pembayaran</span>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-5 text-muted">Nama Peserta</div>
+                        <div class="col-7 fw-bold text-dark" id="konfValNama">: -</div>
+
+                        <div class="col-5 text-muted">Sesi Pilihan</div>
+                        <div class="col-7 text-dark" id="konfValSesi">: -</div>
+
+                        <div class="col-5 text-muted">Total Wajib Transfer</div>
+                        <div class="col-7 fw-bold font-monospace text-success fs-6" id="konfValTotal">: Rp 0</div>
+
+                        <div class="col-5 text-muted">Rekening Tujuan</div>
+                        <div class="col-7 fw-bold text-primary" id="konfValRekening">: -</div>
+                    </div>
+                </div>
+
+                <!-- Alert Jika Sudah Lunas / Sudah Unggah -->
+                <div id="alertSudahUploadKonf" class="alert alert-info small d-none"></div>
+
+                <!-- Form Upload Bukti Transfer -->
+                <form id="formUploadBuktiTransfer">
+                    <label class="form-label fw-bold small text-secondary text-uppercase">
+                        2. Unggah Bukti Transfer / Struk Bank (JPG, PNG, WEBP) *
+                    </label>
+                    <div class="upload-dropzone p-4 text-center mb-3" onclick="document.getElementById('fileBuktiTransfer').click()">
+                        <i class="bi bi-cloud-arrow-up-fill text-success display-5 d-block mb-2"></i>
+                        <p class="fw-bold text-dark mb-1" id="labelNamaFileStruk">Klik di sini untuk memilih foto bukti transfer</p>
+                        <small class="text-muted">Maksimal ukuran file 5 MB (Format gambar jelas & terbaca)</small>
+                        <input type="file" id="fileBuktiTransfer" accept="image/*" class="d-none" onchange="previewGambarStruk(this)">
+                    </div>
+
+                    <!-- Preview Gambar -->
+                    <div id="boxPreviewStruk" class="text-center mb-3 d-none">
+                        <img id="imgPreviewStruk" src="" alt="Preview Struk" class="img-fluid rounded-3 border shadow-sm" style="max-height: 280px;">
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-success fw-bold py-2.5 rounded-pill shadow-sm" id="btnKirimBuktiTransfer">
+                            <i class="bi bi-check-circle-fill me-1"></i> Kirim Bukti Pembayaran
+                        </button>
+                        <a id="btnLihatNotaInvoice" href="invoice_pembayaran.html" class="btn btn-outline-dark btn-sm rounded-pill">
+                            <i class="bi bi-receipt me-1"></i> Lihat Nota Invoice
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KHUSUS: LUPA INVOICE PEMBAYARAN -->
+    <div class="modal fade" id="modalLupaInvoice" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-question-circle-fill me-2"></i>Lacak Nomor Invoice Anda
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-secondary small mb-3">
+                        Masukkan <strong>NIK (16 digit)</strong> atau <strong>Nomor WhatsApp</strong> yang Anda gunakan saat mendaftar pada kegiatan ini.
+                    </p>
+                    <div class="mb-3">
+                        <label for="inputKhususLupaNikWa" class="form-label small fw-bold text-dark">NIK atau Nomor WhatsApp *</label>
+                        <input type="text" class="form-control font-monospace fw-bold" id="inputKhususLupaNikWa" 
+                               placeholder="Contoh: 217101... atau 812776..."
+                               onkeydown="if(event.key==='Enter'){ event.preventDefault(); eksekusiLacakLupaInvoice(); }">
+                        <div id="feedbackKhususLupaInvoice" class="form-text mt-2 small text-muted">
+                            Sistem akan mencari di database MySQL maupun Google Spreadsheet.
+                        </div>
+                    </div>
+                    <div id="hasilKhususLupaInvoice" class="p-3 bg-success-subtle border border-success rounded-3 mb-3 d-none">
+                        <small class="text-success fw-bold d-block mb-1">
+                            <i class="bi bi-check-circle-fill me-1"></i>Nomor Invoice Ditemukan:
+                        </small>
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="fs-5 fw-bold font-monospace text-dark" id="teksHasilNoInvoice">-</span>
+                            <button type="button" class="btn btn-sm btn-success fw-bold rounded-pill px-3" onclick="gunakanHasilLupaInvoice()">
+                                Gunakan <i class="bi bi-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-primary fw-bold py-2 rounded-pill shadow-sm" id="btnEksekusiLupaInvoice" onclick="eksekusiLacakLupaInvoice()">
+                            <i class="bi bi-search me-1"></i> Cari Nomor Invoice
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" data-bs-dismiss="modal">Tutup</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script type="module" src="https://idi-batam.com/idicabang/konfirmasi_pembayaran.js"></script>
+</body>
+</html>
+
